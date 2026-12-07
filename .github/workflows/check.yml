@@ -50,6 +50,7 @@ jobs:
           GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           ALERT_TO: ${{ secrets.ALERT_TO }}
+          KINDLE_LOCATIONS: ${{ secrets.KINDLE_LOCATIONS }}
           DRY_RUN: ${{ inputs.dry_run || 'false' }}
         run: python check.py
 

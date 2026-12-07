@@ -30,6 +30,8 @@ script (see .env.example); real environment variables win.
                       to GMAIL_ADDRESS)
   DRY_RUN             "true" behaves like --dry-run
   STATE_FILE          where seen items are kept (default: state.json, git-ignored)
+  KINDLE_LOCATIONS    optional real Kindle totals, "Title=8347|Other Title=5120";
+                      books not listed show no location
 
 In GitHub Actions (GITHUB_ACTIONS=true) the log is public for a public repo,
 so the script only logs counts there, never book titles or her status text.
@@ -209,7 +211,9 @@ def describe_status(s, authors):
     details = []
     if m := re.search(r"is on page (\d+) of (\d+)", a, re.I):
         page, total = int(m.group(1)), int(m.group(2))
-        details.append(f"* Progress update: page {page} of {total} (~{round(page * 100 / total)}%)")
+        extra = kindle_position(s["book"], page, total)   # Kindle location, only if its total is known
+        details.append(f"* Progress update: page {page} of {total} "
+                       f"(~{round(page * 100 / total)}%{', ' + extra if extra else ''})")
     elif m := re.search(r"is (\d+)% done", a, re.I):
         details.append(f"* Progress update: {m.group(1)}% done")
     elif re.search(r"finished", a, re.I):
@@ -219,6 +223,27 @@ def describe_status(s, authors):
     if s["text"]:
         details.append(f'* Her status: "{s["text"]}"')
     return book_line(s["book"], authors.get(s["book_id"], "")), details
+
+
+def known_kindle_totals():
+    """KINDLE_LOCATIONS="Book Title=8347|Other Book=5120" -> {"book title": 8347, ...}.
+    Kept in a secret / .env rather than the repo so her book titles stay private."""
+    totals = {}
+    for entry in os.environ.get("KINDLE_LOCATIONS", "").split("|"):
+        title, sep, locs = entry.rpartition("=")
+        if sep and title.strip() and locs.strip().replace(",", "").isdigit():
+            totals[title.strip().lower()] = int(locs.strip().replace(",", ""))
+    return totals
+
+
+def kindle_position(book, page, total_pages):
+    """'~2,762 of 8,347' when the book's real Kindle total is known, else "".
+    Kindle page numbers follow the print edition, so the page fraction maps
+    onto locations closely."""
+    real_total = known_kindle_totals().get(book.strip().lower())
+    if not real_total:
+        return ""
+    return f"~{round(page / total_pages * real_total):,} of {real_total:,}"
 
 
 def plural(n, word):
@@ -352,6 +377,9 @@ def save_state(state):
 
 # ---------------------------------------------------------------- main
 def main():
+    # Windows consoles default to a code page that can't print emoji in her statuses.
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--test-email", action="store_true",

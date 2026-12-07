@@ -36,6 +36,7 @@ In the repo on GitHub, go to **Settings → Secrets and variables → Actions �
 | `PROFILE_URL` | her profile link, `https://www.goodreads.com/user/show/<id>-<name>` |
 | `RESEND_API_KEY` | the `re_...` key |
 | `ALERT_TO` | the address you signed up to Resend with |
+| `KINDLE_LOCATIONS` | optional: real Kindle totals, `Title=8347\|Other Title=5120` (title as Goodreads shows it, without the series part); books not listed show no location |
 
 Workflow permissions don't need changing: the workflow file asks for the access it needs.
 
